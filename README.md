@@ -22,6 +22,6 @@ Always verify final eligibility in the company system before submitting a trade.
 
 ## Line pickup planner
 
-Import an ICS file using the schedule control, then paste the open-time list and select Show pairings. Choose a base and other filters, enter your hourly pay, and rank by estimated pay or pay per block hour. The optional cash-offer setting uses explicit dollar amounts in comments; read each posting to confirm its terms. Both 150% and 200% incentives are treated as double credit as requested.
+Import an ICS file using the schedule control. Your timed events appear on the schedule calendar, with report and release times beneath it; use the month buttons to see pairings spanning months. Then paste the open-time list and select Show pairings. Choose a base and other filters, enter your hourly pay, and rank by estimated pay or pay per block hour. The optional cash-offer setting uses explicit dollar amounts in comments; read each posting to confirm its terms. Both 150% and 200% incentives are treated as double credit as requested.
 
 The calendar import stores timed events locally and ignores all-day entries. Times are compared as floating local times. Schedule checks flag overlapping events and less than 10 hours between pairing boundaries; they do not establish full Part 117 compliance, the 30-in-168 rest requirement, or rolling 672-hour flight limits. Adjacent-month history, duty details and other facts may be needed; verify every pickup with scheduling.

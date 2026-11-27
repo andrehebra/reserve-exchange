@@ -23,9 +23,27 @@ function parseSchedule(text) {
 function scheduleStatus() {
   scheduleInfo.textContent = state.lineSchedule.length ? `${state.lineSchedule.length} timed schedule events imported. All-day entries are ignored. Import adjacent months for a fuller picture.` : 'No timed schedule events imported. Import an ICS file to screen pairing conflicts.';
 }
+let scheduleMonth = state.lineSchedule.length ? monthKey(new Date(state.lineSchedule[0].start)) : monthKey(new Date());
+function renderScheduleCalendar() {
+  const month=dateFromKey(scheduleMonth+'-01'), last=new Date(month.getFullYear(),month.getMonth()+1,0);
+  $('#schedule-title').textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(month)+' · Your schedule';
+  $('#schedule-empty').hidden=state.lineSchedule.length>0;
+  const first=new Date(month); first.setDate(first.getDate()-first.getDay());
+  const final=new Date(last); final.setDate(final.getDate()+6-final.getDay());
+  let html='';
+  for(let date=new Date(first);date<=final;date.setDate(date.getDate()+1)) {
+    const start=+new Date(date.getFullYear(),date.getMonth(),date.getDate()), end=+new Date(date.getFullYear(),date.getMonth(),date.getDate()+1);
+    const events=state.lineSchedule.filter(event=>event.start<end&&event.end>start);
+    html+=`<div class="schedule-cell${date.getMonth()!==month.getMonth()?' outside':''}"><span class="schedule-date">${date.getDate()}</span>${events.map(event=>`<span class="schedule-event">${esc(event.summary)}</span>`).join('')}</div>`;
+  }
+  $('#schedule-calendar').innerHTML=html;
+  const start=+month,end=+new Date(month.getFullYear(),month.getMonth()+1,1);
+  $('#schedule-detail').innerHTML=state.lineSchedule.filter(e=>e.start<end&&e.end>start).map(e=>`<div class="schedule-detail"><strong>${esc(e.summary)}</strong><br>Report ${fmtDate(e.start)}<br>Release ${fmtDate(e.end)}</div>`).join('');
+}
+for(const [selector,delta] of [['#schedule-prev',-1],['#schedule-next',1]]) $(selector).addEventListener('click',()=>{const d=dateFromKey(scheduleMonth+'-01');d.setMonth(d.getMonth()+delta);scheduleMonth=monthKey(d);renderScheduleCalendar()});
 fileInput.addEventListener('change', async () => {
   if (!fileInput.files[0]) return;
-  try { const events = parseSchedule(await fileInput.files[0].text()); if (!events.length) { scheduleInfo.textContent='No timed events found in this file; the previous schedule was kept.'; return; } state.lineSchedule=events; scheduleStatus(); save(); renderOpenTime(); }
+  try { const events = parseSchedule(await fileInput.files[0].text()); if (!events.length) { scheduleInfo.textContent='No timed events found in this file; the previous schedule was kept.'; return; } state.lineSchedule=events; scheduleMonth=monthKey(new Date(events[0].start)); scheduleStatus(); renderScheduleCalendar(); save(); renderOpenTime(); }
   catch { scheduleInfo.textContent='Could not read the calendar file; the previous schedule was kept.'; }
 });
 
@@ -78,4 +96,4 @@ renderOpenTime=function(){oldRenderOpenTime();renderLineResults()};
 [rateInput,offerInput,hideInput].forEach(el=>el.addEventListener('input',()=>{state.lineRate=rateInput.value;state.lineOffers=offerInput.checked;state.lineHideConflicts=hideInput.checked;save();renderOpenTime()}));
 // Reparse saved list to add block, cash, and premium metadata from the source rows.
 if (state.openRaw) state.openTime=parseOpenTime(state.openRaw);
-scheduleStatus();renderOpenTime();
+scheduleStatus();renderScheduleCalendar();renderOpenTime();

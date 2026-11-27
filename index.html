@@ -93,6 +93,13 @@
         <label class="check-filter"><input type="checkbox" id="hide-conflicts"> Hide obvious schedule conflicts</label>
       </div>
       <p class="muted" id="schedule-info">No schedule imported. Import your ICS file to screen pairing conflicts.</p>
+      <section class="schedule-view" aria-labelledby="schedule-title">
+        <div class="schedule-heading"><button type="button" class="text-button" id="schedule-prev">Previous month</button><h3 id="schedule-title">Your schedule</h3><button type="button" class="text-button" id="schedule-next">Next month</button></div>
+        <p class="muted" id="schedule-empty">Import your ICS schedule to see your pairings here.</p>
+        <div class="schedule-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="schedule-grid" id="schedule-calendar" aria-label="Imported schedule calendar"></div>
+        <div id="schedule-detail" class="schedule-details"></div>
+      </section>
       <p class="muted">Times are treated as floating local times; confirm that the schedule and pairing list use the same time zone. Screening checks overlap and the 10-hour gap between pairings. It does not establish 30-in-168 rest, rolling flight limits, sleep opportunity, internal duty legality, or other Part 117 requirements. Verify with scheduling.</p>
       <textarea id="open-time-input" spellcheck="false" aria-label="Open Time pairings" placeholder="Paste the Open Time list, including the Pairing / Dom / A/C / Pos / Report / Release / Credit / TAFB columns..."></textarea>
       <div class="pool-actions"><button type="button" class="primary" id="parse-open-time">Show pairings</button><button type="button" class="secondary" id="clear-open-time">Clear</button></div>
@@ -107,6 +114,6 @@
     <footer><span>Eligibility is based on the filters you choose and reserve days you mark.</span><span>Always verify pickup legality and pay in your company system.</span></footer>
   </main>
   <script src="app.js?v=5"></script>
-  <script src="line-planner.js?v=1"></script>
+  <script src="line-planner.js?v=2"></script>
 </body>
 </html>

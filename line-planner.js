@@ -23,27 +23,9 @@ function parseSchedule(text) {
 function scheduleStatus() {
   scheduleInfo.textContent = state.lineSchedule.length ? `${state.lineSchedule.length} timed schedule events imported. All-day entries are ignored. Import adjacent months for a fuller picture.` : 'No timed schedule events imported. Import an ICS file to screen pairing conflicts.';
 }
-let scheduleMonth = state.lineSchedule.length ? monthKey(new Date(state.lineSchedule[0].start)) : monthKey(new Date());
-function renderScheduleCalendar() {
-  const month=dateFromKey(scheduleMonth+'-01'), last=new Date(month.getFullYear(),month.getMonth()+1,0);
-  $('#schedule-title').textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(month)+' · Your schedule';
-  $('#schedule-empty').hidden=state.lineSchedule.length>0;
-  const first=new Date(month); first.setDate(first.getDate()-first.getDay());
-  const final=new Date(last); final.setDate(final.getDate()+6-final.getDay());
-  let html='';
-  for(let date=new Date(first);date<=final;date.setDate(date.getDate()+1)) {
-    const start=+new Date(date.getFullYear(),date.getMonth(),date.getDate()), end=+new Date(date.getFullYear(),date.getMonth(),date.getDate()+1);
-    const events=state.lineSchedule.filter(event=>event.start<end&&event.end>start);
-    html+=`<div class="schedule-cell${date.getMonth()!==month.getMonth()?' outside':''}"><span class="schedule-date">${date.getDate()}</span>${events.map(event=>`<span class="schedule-event">${esc(event.summary)}</span>`).join('')}</div>`;
-  }
-  $('#schedule-calendar').innerHTML=html;
-  const start=+month,end=+new Date(month.getFullYear(),month.getMonth()+1,1);
-  $('#schedule-detail').innerHTML=state.lineSchedule.filter(e=>e.start<end&&e.end>start).map(e=>`<div class="schedule-detail"><strong>${esc(e.summary)}</strong><br>Report ${fmtDate(e.start)}<br>Release ${fmtDate(e.end)}</div>`).join('');
-}
-for(const [selector,delta] of [['#schedule-prev',-1],['#schedule-next',1]]) $(selector).addEventListener('click',()=>{const d=dateFromKey(scheduleMonth+'-01');d.setMonth(d.getMonth()+delta);scheduleMonth=monthKey(d);renderScheduleCalendar()});
 fileInput.addEventListener('change', async () => {
   if (!fileInput.files[0]) return;
-  try { const events = parseSchedule(await fileInput.files[0].text()); if (!events.length) { scheduleInfo.textContent='No timed events found in this file; the previous schedule was kept.'; return; } state.lineSchedule=events; scheduleMonth=monthKey(new Date(events[0].start)); scheduleStatus(); renderScheduleCalendar(); save(); renderOpenTime(); }
+  try { const events = parseSchedule(await fileInput.files[0].text()); if (!events.length) { scheduleInfo.textContent='No timed events found in this file; the previous schedule was kept.'; return; } state.lineSchedule=events; state.openMonth=monthKey(new Date(events[0].start)); scheduleStatus(); save(); renderOpenTime(); }
   catch { scheduleInfo.textContent='Could not read the calendar file; the previous schedule was kept.'; }
 });
 
@@ -73,6 +55,30 @@ function checkPairing(p) {
   return [...new Set(reasons)];
 }
 function estimatedPay(p) { const rate=Number(rateInput.value)||0; return p.creditMins/60*(p.premium?2:1)*rate+(offerInput.checked?(p.offer||0):0); }
+// Lay awarded trips above open-time bars within each week of the same calendar.
+renderOpenCalendar=function(list,month) {
+  const first=new Date(month.getFullYear(),month.getMonth(),1),last=new Date(month.getFullYear(),month.getMonth()+1,0),cursor=new Date(first);
+  cursor.setDate(cursor.getDate()-cursor.getDay()); let html='';
+  while(cursor<=last){
+    const weekStart=dayKey(cursor), endDate=new Date(cursor);endDate.setDate(endDate.getDate()+6);const weekEnd=dayKey(endDate);
+    const awarded=state.lineSchedule.map(e=>({start:dayKey(new Date(e.start)),end:dayKey(new Date(e.end-1)),title:e.summary,detail:`Report ${fmtDate(e.start)} · Release ${fmtDate(e.end)}`,type:'awarded'}));
+    const available=list.map(p=>({start:p.reportDay,end:p.releaseDay,title:`${p.dom} ${p.position} ${p.pairing}`,detail:`${fmtDate(p.report)} – ${fmtDate(p.release)} · Credit ${p.credit} · Block ${p.block||'unknown'}${p.incentive?' · '+p.incentive:''}`,type:p.incentive?'incentive':'available'}));
+    const lanes=[], bars=[];
+    for(const item of [...awarded,...available]){
+      if(item.start>weekEnd||item.end<weekStart)continue;
+      const s=Math.round((dateFromKey(item.start<weekStart?weekStart:item.start)-dateFromKey(weekStart))/86400000)+1;
+      const e=Math.round((dateFromKey(item.end>weekEnd?weekEnd:item.end)-dateFromKey(weekStart))/86400000)+2;
+      let lane=lanes.findIndex(x=>s>=x.end && (item.type==='awarded'?x.type==='awarded':x.type!=='awarded'));
+      // Keep the reserved schedule lanes above all available-trip lanes.
+      if(lane<0){lane=lanes.length;lanes.push({end:e,type:item.type==='awarded'?'awarded':'available'});}else lanes[lane].end=e;
+      bars.push({item,s,e,lane});
+    }
+    const cells=Array.from({length:7},(_,i)=>{const d=new Date(cursor);d.setDate(d.getDate()+i);const day=dayKey(d),reserve=state.schedule[day.slice(0,7)]?.includes(Number(day.slice(-2)));return `<div class="ot-day${d<first||d>last?' outside':''}${reserve?' reserve-day':''}" style="grid-column:${i+1}">${d.getDate()}${reserve?'<span class="reserve-marker">Reserve</span>':''}</div>`}).join('');
+    html+=`<div class="ot-week" style="min-height:${Math.max(118,30+lanes.length*28)}px">${cells}${bars.map(({item,s,e,lane})=>`<div tabindex="0" class="ot-bar ${item.type}" style="grid-column:${s}/${e};grid-row:${lane+2}" aria-label="${esc((item.type==='awarded'?'Your schedule: ':'Available: ')+item.title+', '+item.detail)}">${esc(item.title)}<span class="ot-tooltip"><strong>${esc(item.title)}</strong><br>${esc(item.detail)}</span></div>`).join('')}</div>`;
+    cursor.setDate(cursor.getDate()+7);
+  }
+  els.openCalendar.innerHTML=html;
+};
 function renderLineResults() {
   if (!state.openTime.length) return;
   const hasRate=Number(rateInput.value)>0;
@@ -92,8 +98,8 @@ function renderLineResults() {
   }).join(''):'<div class="open-empty">No pairings match these filters.</div>';
 }
 const oldRenderOpenTime=renderOpenTime;
-renderOpenTime=function(){oldRenderOpenTime();renderLineResults()};
+renderOpenTime=function(){oldRenderOpenTime();if(!state.openTime.length&&state.lineSchedule.length){state.openMonth ||= monthKey(new Date(state.lineSchedule[0].start));const month=dateFromKey(state.openMonth+'-01');els.openMonth.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(month);renderOpenCalendar([],month)}renderLineResults()};
 [rateInput,offerInput,hideInput].forEach(el=>el.addEventListener('input',()=>{state.lineRate=rateInput.value;state.lineOffers=offerInput.checked;state.lineHideConflicts=hideInput.checked;save();renderOpenTime()}));
 // Reparse saved list to add block, cash, and premium metadata from the source rows.
 if (state.openRaw) state.openTime=parseOpenTime(state.openRaw);
-scheduleStatus();renderScheduleCalendar();renderOpenTime();
+scheduleStatus();renderOpenTime();

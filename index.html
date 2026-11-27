@@ -82,10 +82,18 @@
         <label>Base<select id="open-base"><option value="">All bases</option></select></label>
         <label>Aircraft<select id="open-aircraft"><option value="">All aircraft</option></select></label>
         <label>Position<select id="open-position"><option value="">All positions</option></select></label>
-        <label>Rank by<select id="open-sort"><option value="credit">Highest credit</option><option value="tafb-short">Shortest TAFB</option><option value="tafb-long">Longest TAFB</option><option value="report">Earliest report</option></select></label>
+        <label>Rank by<select id="open-sort"><option value="pay">Estimated total pay</option><option value="pay-block">Pay per block hour</option><option value="credit">Highest credit</option><option value="tafb-short">Shortest TAFB</option><option value="tafb-long">Longest TAFB</option><option value="report">Earliest report</option></select></label>
         <label>Length<select id="open-length"><option value="">Any length</option><option value="1">1 calendar day</option><option value="2">2 calendar days</option><option value="3">3 calendar days</option><option value="4+">4+ calendar days</option></select></label>
         <label class="check-filter"><input type="checkbox" id="open-hide-next-month"> Hide pairings that release next month</label>
       </div>
+      <div class="open-time-controls">
+        <label>Import schedule (.ics)<input type="file" id="schedule-file" accept=".ics,text/calendar"></label>
+        <label>Hourly pay ($)<input type="number" id="hourly-rate" min="0" step="0.01" placeholder="Optional"></label>
+        <label class="check-filter"><input type="checkbox" id="include-offers" checked> Include stated cash offers</label>
+        <label class="check-filter"><input type="checkbox" id="hide-conflicts"> Hide obvious schedule conflicts</label>
+      </div>
+      <p class="muted" id="schedule-info">No schedule imported. Import your ICS file to screen pairing conflicts.</p>
+      <p class="muted">Times are treated as floating local times; confirm that the schedule and pairing list use the same time zone. Screening checks overlap and the 10-hour gap between pairings. It does not establish 30-in-168 rest, rolling flight limits, sleep opportunity, internal duty legality, or other Part 117 requirements. Verify with scheduling.</p>
       <textarea id="open-time-input" spellcheck="false" aria-label="Open Time pairings" placeholder="Paste the Open Time list, including the Pairing / Dom / A/C / Pos / Report / Release / Credit / TAFB columns..."></textarea>
       <div class="pool-actions"><button type="button" class="primary" id="parse-open-time">Show pairings</button><button type="button" class="secondary" id="clear-open-time">Clear</button></div>
       <p class="parse-message" id="open-time-message" role="status"></p>
@@ -99,5 +107,6 @@
     <footer><span>Eligibility is based on the filters you choose and reserve days you mark.</span><span>Always verify pickup legality and pay in your company system.</span></footer>
   </main>
   <script src="app.js?v=5"></script>
+  <script src="line-planner.js?v=1"></script>
 </body>
 </html>
